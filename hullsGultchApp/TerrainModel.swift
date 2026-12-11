@@ -9,9 +9,9 @@ enum ARConfig {
     static let miniatureLongestSide: Float = 1.0
 }
 
-/// Builds the full scene content: the point cloud plus a marker for every GCP.
+/// Builds the full scene content: the terrain mesh plus a marker for every GCP.
 /// Everything inside the returned node is in real-world meters; the node itself carries
-/// the miniature scale, so cloud and markers always stay registered to each other.
+/// the miniature scale, so mesh and markers stay registered to each other.
 enum TerrainModel {
     /// - Parameter longestSide: target size (meters) of the model's longest horizontal side.
     ///   Pass nil for true 1:1 scale.
@@ -22,18 +22,11 @@ enum TerrainModel {
         let scaleConfig = PointCloudScaleConfig.load()
         let reportHints = ReportIngestor.extractHints()
 
-        // Derive sensible point rendering defaults from the voxel size when available.
-        let defaultPointSize = max(0.6, Float(meta.voxelMeters) * 1.3)
-        let pointSizeMeters = scaleConfig?.pointSizeMeters ?? reportHints?.recommendedPointSizeMeters ?? defaultPointSize
-        let pointSize = CGFloat(pointSizeMeters)
-        let minPx = CGFloat(scaleConfig?.minPointRadiusPx ?? reportHints?.minPointRadiusPx ?? 1.5)
-        let maxPx = CGFloat(scaleConfig?.maxPointRadiusPx ?? reportHints?.maxPointRadiusPx ?? 6)
-
-        guard let cloud = PointCloudBuilder.makeNode(pointSize: pointSize, minPointRadius: minPx, maxPointRadius: maxPx) else { return nil }
+        guard let mesh = TerrainMeshBuilder.makeNode() else { return nil }
 
         let root = SCNNode()
         root.name = "Terrain"
-        root.addChildNode(cloud)
+        root.addChildNode(mesh)
 
         // Apply uniform scale correction (config wins, else PDF hints) and optional vertical exaggeration (Y only).
         let actualLongest = max(meta.extentMeters[0], meta.extentMeters[2])
@@ -58,9 +51,9 @@ enum TerrainModel {
             correction = expected / actualLongest
         }
         let vEx = max(scaleConfig?.verticalExaggeration ?? reportHints?.verticalExaggeration ?? 1, 0)
-        cloud.scale = SCNVector3(correction, correction * vEx, correction)
+        mesh.scale = SCNVector3(correction, correction * vEx, correction)
 
-        // Same origin the Python script used, so markers land exactly on the cloud.
+        // Keep the existing geospatial frame used by the point cloud and GCP markers.
         let frame = GeoFrame(longitude: meta.origin.lon, latitude: meta.origin.lat, elevation: meta.origin.ele)
         for gcp in GCPLoader.load() {
             root.addChildNode(makeMarker(for: gcp, frame: frame))

@@ -23,9 +23,9 @@ struct ContentView: View {
                 .ignoresSafeArea()
             } else {
                 ContentUnavailableView(
-                    "Point Cloud Preview Unavailable",
+                    "Terrain Preview Unavailable",
                     systemImage: "exclamationmark.triangle",
-                    description: Text("PointCloud.bin could not be loaded.")
+                    description: Text("The terrain mesh could not be loaded.")
                 )
                 .foregroundStyle(.white)
             }

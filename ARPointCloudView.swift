@@ -265,7 +265,7 @@ extension ARHostingController: ARSCNViewDelegate {
             let longestSide: Float? = Self.lifeSize ? nil : ARConfig.miniatureLongestSide
             guard let terrain = TerrainModel.makeNode(longestSide: longestSide) else {
                 DispatchQueue.main.async { [weak self] in
-                    self?.state.statusMessage = "Could not load PointCloud.bin."
+                    self?.state.statusMessage = "Could not load the terrain mesh."
                     self?.placementRequested = false
                 }
                 return
